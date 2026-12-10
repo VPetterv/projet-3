@@ -1,0 +1,298 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+
+#include "Expr.h"
+#include "Random.h"
+
+typedef enum {
+    CONSTANT,
+    VARIABLE,
+    OPERATOR
+} NodeType;
+
+typedef union {
+    double constant;
+    const char* name;
+} content_t;
+
+struct Expr_t{ // Type Opaque
+    NodeType type;    
+    content_t c;
+    // const: double
+    // var: char*
+    // operator: char*
+    
+    //Node Number (0 to exprSize(e) - 1)
+    int number;
+    
+    //parent
+    Expr* parent;
+    
+//  A leaf is a constant or a variable, 
+//  an internal node is an operator 
+  
+    //childL
+    Expr* left;
+    //childR
+    Expr* right;
+    
+};
+
+// To be completed
+Expr *exprConst(double value){
+    Expr* e = (Expr*) malloc(sizeof(Expr));
+    if(!e){
+        fprintf(stderr, "exprConst: Unable to allocate memory\n");
+        return NULL;
+    }
+    e->type = CONSTANT;
+    e->c.constant = value;
+    
+    e->number = 0; // assign in Subtree
+    e->parent = NULL;
+    e->left = NULL;
+    e->right = NULL;
+
+    return e;
+}
+
+ // top one makes node use a constant
+// bot one makes node use a variable
+// mutually exclusive
+
+Expr *exprVar(const char *name){
+    Expr* e = (Expr*) malloc(sizeof(Expr));
+    if(!e){
+        fprintf(stderr, "exprVar: Unable to allocate memory\n");
+        return NULL;
+    }
+    e->type = VARIABLE;
+    e->c.name = name;
+
+    e->number = 0; // assign in Subtree
+    e->parent = NULL;
+    e->left = NULL;
+    e->right = NULL;
+    
+    return e;
+}
+
+Expr *exprOp(const char *op, Expr *left, Expr *right){
+    if(!opExists(op)) return NULL;
+
+    Expr* e = (Expr*) malloc(sizeof(Expr));
+    if(!e){
+        fprintf(stderr, "exprOP: Unable to allocate memory\n");
+        return NULL;
+    }
+    e->type = OPERATOR;
+    e->c.name = op;
+
+    e->number = left->number + 1;
+    e->parent = NULL;
+    e->left = left;
+    e->right = NULL;
+    
+    if(opArity(op) == 2) // 1 or 2
+        e->right = right;
+
+    return e;
+}
+
+void exprFree(Expr *e){
+    if(e){
+        exprFree(e->left);
+        exprFree(e->right);
+        free(e);
+    }
+    //one malloc, one free
+}
+
+Expr *exprCopy(Expr *e){
+    if(!e)  return NULL;
+    Expr* copy = (Expr*) malloc(sizeof(Expr));
+    if(!copy){
+        fprintf(stderr, "exprCopy: Unable to allocate memory\n");
+        return NULL;
+    }
+    copy->type = e->type;
+    switch(copy->type){
+        case CONSTANT:
+            copy->c.constant = e->c.constant;
+            break;
+        default: // OPERATOR or VARIABLE
+            copy->c.name = e->c.name;
+    }
+
+    copy->number = e->number;
+    copy->parent = e->parent;
+    copy->left = exprCopy(e->left);
+    copy->right = exprCopy(e->right);
+    
+    return copy;
+}
+
+int exprSize(Expr *e){
+    if(!e->left)    // left MUST exist before right 
+        return 1; // leaf
+    
+    int size = exprSize(e->left);
+    if(e->right) 
+        size += exprSize(e->right);
+
+    return size;
+
+}
+
+// for(int i = 0; e->c.name[i] != "\0"; i++)
+//     fprintf(fp, "%s", e->c.name[i]);
+
+void exprPrint(Expr *e, FILE *fp){
+    if (!e || !fp) return;
+
+    switch(e->type){
+        case OPERATOR:
+            fprintf(fp, "(");
+            exprPrint(e->left, fp);
+            fprintf(fp, "%s", e->c.name);           
+            exprPrint(e->right, fp);
+            fprintf(fp, ")");
+            break;
+        case VARIABLE:
+                fprintf(fp, "%s", e->c.name);
+            break;
+        case CONSTANT:
+            fprintf(fp, "%.2f", e->c.constant);
+    }
+}
+
+double exprEval(Expr *e, Dict *values){
+    if(!e) return 0.0;
+    switch(e->type){
+        case VARIABLE:
+            return *(double*)dictSearch(values, e->c.name);
+
+        case OPERATOR:
+            return opApply(e->c.name, 
+                exprEval(e->left, values), exprEval(e->right, values));
+            
+        case CONSTANT:
+            return e->c.constant;
+        default:
+            return 0.0;
+    }
+}
+
+
+Expr *exprRandom(int maxDepth, char **varNames, int nbVars, char **ops, int nbOps){
+    //max depth = chaine de op la plus grande
+    // **varNames un tableau donnée de longeur nbVars (égal pr ops)
+    if(maxDepth == 0){
+        if(randInt(2))
+            return exprConst(randNormal());
+        return exprVar(varNames[randInt(nbVars)]);
+    }
+    Expr* e = (Expr*) NULL;
+    switch(randInt(3)){
+        case 0: //operators
+            e = exprOp(ops[randInt(nbOps)], exprRandom(maxDepth - 1, varNames, nbVars, ops, nbOps), exprRandom(maxDepth - 1, varNames, nbVars, ops, nbOps));
+            break;
+        case 1: //variables
+            e = exprVar(varNames[randInt(nbVars)]);
+            break;
+        case 2: //constants
+            e = exprConst(randNormal());
+            break;
+    }
+
+    return e;
+}
+
+// finds e with Node Number K
+static Expr* findK(Expr* e, int k){
+    if(e){
+        if(k == e->number)
+            return e;
+
+        if(!e->left && e->number > k)
+            return NULL;
+
+        if(e->right && k > e->right->number)
+            return findK(e->right, k);
+
+        if(e->number != k)
+            return findK(e->left, k);
+    }
+    return NULL;
+}
+static Expr* CopyRec(Expr *e, Expr *parent){
+    if(!e)  return NULL;
+    Expr* copy = Copy(e, e->parent);
+    copy->parent = parent;
+    if(e->left)
+        copy->left = CopyRec(e->left, copy);
+    if(e->right)
+        copy->right = CopyRec(e->right, copy);
+    return copy;
+}
+static int AssignRec(Expr* e, int n){
+    e->number = n;
+    if(e->left)
+        n = AssignRec(e->left, ++n);
+    if(e->right)
+        n = AssignRec(e->right, ++n);
+    return n;
+}
+static void numberAssignment(Expr* e){
+    if(!e) return;
+    int size = 0;
+    if(!e->parent)
+        size = AssignRec(e, 0);
+    else
+        size = AssignRec(e, e->parent->number + 1);    
+    
+    // if this is the case then I goofed up
+    if(size != exprSize(e)){
+        puts("Bad Assignment\n");
+        exit(EXIT_FAILURE);
+    }   
+    return;
+}
+
+Expr *exprSubtree(Expr *e, int k){
+    Expr* subRoot = findK(e, k);
+    return CopyRec(subRoot, NULL);
+}
+
+Expr *exprReplace(Expr *e, int k, Expr *sub){
+    Expr* subRoot = findK(e, k);
+    Expr* parent = subRoot->parent;
+    if(subRoot == parent->left)
+        parent->left = sub;
+    else if(subRoot == parent->right)
+        parent->right = sub;
+
+    numberAssignment(e);
+    exprFree(subRoot);
+    return e; // root of tree    
+}
+
+void exprPerturbConstants(Expr *e, double sigma){
+    if(!e) return;
+    switch(e->type){
+        case OPERATOR:
+            exprPerturbConstants(e->left,  sigma);
+            exprPerturbConstants(e->right, sigma);
+            break;
+        case CONSTANT:
+            e->c.constant += sigma * randNormal();
+        default:
+            break;
+    }
+}
+
+Expr *exprSimplify(Expr *e){
+    return e;
+}
+
