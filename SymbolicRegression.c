@@ -6,16 +6,52 @@
 #include "Random.h"
 
 // To be completed
-SRParams srDefaultParams(void){
+SRParams *Params = (SRParams*) NULL;  // -r: pas sûr pour la variable globale
 
+SRParams srDefaultParams(void){
+    return Params;
 }
 
 double srMSE(Expr *e, Dataset *ds){
-
+    double mean;
+    int nbSamples = dsNbSamples(ds);
+    for(int i = 0; i < nbSamples; i++){
+        double diff = exprEval(e, dsInputs(ds, i)) - dsOutput(ds, i);
+        diff *= diff;
+        mean += diff;
+    }
+    return mean/nbSamples;
 }
 
 int srTournament(double *fitness, int n, int k){
+    //fitness: tableau de n individus et leurs fitness
+    // k individus des n sont pris au hasard et celui avec
+    // le fitness le plus petit et return
 
+    double semi_finals[n];
+    double aux_semi_finals[n];
+    for(int i = 0; i < n; i++){      //making a copy of fitness
+        semi_finals[i] = fitness[i];
+        aux_semi_finals[i] = fitness[i];
+    }
+
+    for(int i = 0; i < n-k; i++){       //removing the indecies that "lost" the tournament (the n-k indecies)
+        int index_lost = randInt(n - i);
+        for(int j = 0, int aux_j = 0; j < n-i; j++){
+            if(j == index_lost)
+                continue;
+            semi_finals[aux_j++] = aux_semi_finals[j];
+        }
+        semi_finals[n-i] = 0;
+        aux_semi_finals[n-i] =0;
+    }                                   //semi_finals comes out with the k winners
+
+    int final = semi_finals[0];         //the finalist is the one with the smallest fitness score out of k
+    for(int i = 0; i < k; i++){
+        if(final > semi_finals[i])
+            final = semi_finals[i];
+    }
+    return final;
 }
 
 Expr *srCrossover(Expr *p1, Expr *p2){
