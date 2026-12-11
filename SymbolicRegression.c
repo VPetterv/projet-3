@@ -64,11 +64,25 @@ int srTournament(double *fitness, int n, int k){
 
     // To be completed
 Expr *srCrossover(Expr *p1, Expr *p2){
+    int p1size = exprSize(p1);
+    int p2size = exprSize(p2);
 
+    // id number of subtree of 2 to copy over
+    int k2 = randInt(p2size);
+    // id number of subtree of 1 to override
+    int k1 = randInt(p1size);
+    
+    // add check to check that 1 stays under maxdepth
+    // ouch!
+
+    Expr* p1copy  = exprSubtree(p1, 0);
+    Expr* subp2   = exprSubtree(p2, k2);
+    p1copy  = exprReplace(p1, k1, subp2);
+
+    return p1copy;
 }
 
 Expr *srMutation(Expr *p, char **varNames, int nbVars, char **ops, int nbOps){
-    
 }
 
 Expr *srPerturbation(Expr *p){
