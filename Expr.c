@@ -57,7 +57,7 @@ Expr *exprConst(double value){
     return e;
 }
 
- // top one makes node use a constant
+// top one makes node use a constant
 // bot one makes node use a variable
 // mutually exclusive
 
@@ -134,6 +134,11 @@ Expr *exprCopy(Expr *e){
 }
 
 int exprSize(Expr *e){
+    if(!e)  return 0;
+    // we can return 0
+    // because in normal operation 
+    // a node has to exist to be entered
+
     if(!e->left)    // left MUST exist before right 
         return 1; // leaf
     
@@ -261,11 +266,14 @@ static void numberAssignment(Expr* e){
 }
 
 Expr *exprSubtree(Expr *e, int k){
+    if(!e)  return NULL;
     Expr* subRoot = findK(e, k);
     return CopyRec(subRoot, NULL);
 }
 
 Expr *exprReplace(Expr *e, int k, Expr *sub){
+    if(!e)  return NULL;
+    
     Expr* subRoot = findK(e, k);
     Expr* parent = subRoot->parent;
     if(subRoot == parent->left)
@@ -293,6 +301,7 @@ void exprPerturbConstants(Expr *e, double sigma){
 }
 
 Expr *exprSimplify(Expr *e){
+    if(!e)  return NULL;
     return e;
 }
 

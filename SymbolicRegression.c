@@ -5,15 +5,16 @@
 #include "SymbolicRegression.h"
 #include "Random.h"
 
-// To be completed
 SRParams *Params = (SRParams*) NULL;  // -r: pas sûr pour la variable globale
 
 SRParams srDefaultParams(void){
     return Params;
+    // To be completed
+    // what are default params?
 }
 
 double srMSE(Expr *e, Dataset *ds){
-    double mean;
+    double mean = 0;
     int nbSamples = dsNbSamples(ds);
     for(int i = 0; i < nbSamples; i++){
         double diff = exprEval(e, dsInputs(ds, i)) - dsOutput(ds, i);
@@ -25,8 +26,9 @@ double srMSE(Expr *e, Dataset *ds){
 
 int srTournament(double *fitness, int n, int k){
     //fitness: tableau de n individus et leurs fitness
+    // où fitness[i] est le fitness de l'individu i.
     // k individus des n sont pris au hasard et celui avec
-    // le fitness le plus petit et return
+    // le fitness le plus petit est return
 
     double semi_finals[n];
     double aux_semi_finals[n];
@@ -35,7 +37,7 @@ int srTournament(double *fitness, int n, int k){
         aux_semi_finals[i] = fitness[i];
     }
 
-    for(int i = 0; i < n-k; i++){       //removing the indecies that "lost" the tournament (the n-k indecies)
+    for(int i = 0; i < n-k; i++){       //removing the indices that "lost" the tournament (the n-k indices)
         int index_lost = randInt(n - i);
         for(int j = 0, int aux_j = 0; j < n-i; j++){
             if(j == index_lost)
@@ -54,6 +56,7 @@ int srTournament(double *fitness, int n, int k){
     return final;
 }
 
+    // To be completed
 Expr *srCrossover(Expr *p1, Expr *p2){
 
 }
