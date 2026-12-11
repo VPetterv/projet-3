@@ -133,6 +133,24 @@ Expr *exprCopy(Expr *e){
     return copy;
 }
 
+
+// if you want we can parcours right side (left side otherwise)
+// to get biggest number
+// lwk might be more efficient;
+static int exprSizefast(Expr *e){
+    if(!e) return 0;
+    if(e->right)
+        return exprSizefast(e->right);
+
+    if(e->left)
+        return exprSizefast(e->left);
+    
+    // if no right go left
+    // if no left return number
+    // basically reverse prefix order
+    return e->number;
+}
+
 int exprSize(Expr *e){
     if(!e)  return 0;
     // we can return 0
