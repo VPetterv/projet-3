@@ -90,13 +90,25 @@ Expr *srMutation(Expr *p, char **varNames, int nbVars, char **ops, int nbOps){
     int kp = randInt(sizeP);
     Expr* pCopy = exprReplace(exprSubtree(p,0), kp, newSub);
     
-    // depth check has to be added too
+    // depth check should be added too
         
     return pCopy;
 }
 
 Expr *srPerturbation(Expr *p){
+/* Returns a copy of p in which a random value drawn from a normal
+* distribution of mean 0 and standard deviation sigma is added to each
+* constant, sigma being drawn at random among 1, 0.1, 0.01 and 0.001. */
 
+    // copy of p
+    Expr* pCopy  = exprSubtree(p, 0);
+
+    // random from 1 to 0.001
+    double sigma = pow(10, -1*randInt(4)); // 10^0, 10^-1, 10^-2, 10^-3
+    // standard deviation sigma is added to each constant
+    exprPerturbConstants(pCopy, sigma);
+
+    return pCopy;
 }
 
 Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
