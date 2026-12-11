@@ -210,7 +210,7 @@ double exprEval(Expr *e, Dict *values){
 
 Expr *exprRandom(int maxDepth, char **varNames, int nbVars, char **ops, int nbOps){
     //max depth = chaine de op la plus grande
-    // **varNames un tableau donnée de longeur nbVars (égal pr ops)
+    // **varNames un tableau donnée de longeur nbVars (idem pr ops)
     if(maxDepth == 0){
         if(randInt(2))
             return exprConst(randNormal());

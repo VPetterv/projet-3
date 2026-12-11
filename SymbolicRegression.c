@@ -83,6 +83,16 @@ Expr *srCrossover(Expr *p1, Expr *p2){
 }
 
 Expr *srMutation(Expr *p, char **varNames, int nbVars, char **ops, int nbOps){
+    if(!p) return NULL;
+    Expr* newSub = exprRandom(2, varNames, nbVars, ops, nbOps);
+
+    int sizeP = exprSize(p);
+    int kp = randInt(sizeP);
+    Expr* pCopy = exprReplace(exprSubtree(p,0), kp, newSub);
+    
+    // depth check has to be added too
+        
+    return pCopy;
 }
 
 Expr *srPerturbation(Expr *p){
