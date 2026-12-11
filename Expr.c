@@ -296,7 +296,7 @@ void exprPerturbConstants(Expr *e, double sigma){
         case CONSTANT:
             e->c.constant += sigma * randNormal();
         default:
-            break;
+            return;
     }
 }
 
