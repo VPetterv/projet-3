@@ -8,9 +8,15 @@
 SRParams *Params = (SRParams*) NULL;  // -r: pas sûr pour la variable globale
 
 SRParams srDefaultParams(void){
+    Params->populationSize = 1000;
+    Params->nbGenerations = 100;
+    Params->initialDepth = 4;
+    Params->maxSize = 40;
+    Params->tournamentSize = 5;
+    Params->crossoverRate = 0.7;
+    Params->mutationRate = 0.2;
+    Params->parsimony = 0.001;
     return Params;
-    // To be completed
-    // what are default params?
 }
 
 double srMSE(Expr *e, Dataset *ds){
