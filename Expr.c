@@ -137,8 +137,11 @@ Expr *exprCopy(Expr *e){
 // if you want we can parcours right side (left side otherwise)
 // to get biggest number
 // lwk might be more efficient;
-static int exprSizefast(Expr *e){
+static int exprSize(Expr *e){
     if(!e) return 0;
+    // the recursive algorithm requires the node to exist to be entered
+    // we can only enter a NULL pointer if first call is a NULL
+
     if(e->right)
         return exprSizefast(e->right);
 
@@ -151,7 +154,7 @@ static int exprSizefast(Expr *e){
     return e->number;
 }
 
-int exprSize(Expr *e){
+int exprSizeSlow(Expr *e){
     if(!e)  return 0;
     // we can return 0
     // because in normal operation 
@@ -168,8 +171,6 @@ int exprSize(Expr *e){
 
 }
 
-// for(int i = 0; e->c.name[i] != "\0"; i++)
-//     fprintf(fp, "%s", e->c.name[i]);
 
 void exprPrint(Expr *e, FILE *fp){
     if (!e || !fp) return;
