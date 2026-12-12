@@ -68,12 +68,16 @@ int srTournament(double *fitness, int n, int k){
         aux_semi_finals[n-i] =0;
     }                                   //semi_finals comes out with the k winners
 
-    int final = semi_finals[0];         //the finalist is the one with the smallest fitness score out of k
+    double final = semi_finals[0];         //the finalist is the one with the smallest fitness score out of k
+    int final_id = 0;
+
     for(int i = 1; i < k; i++){
-        if(final > semi_finals[i])
+        if(final > semi_finals[i]){
             final = semi_finals[i];
+            final_id = i;
+        }
     }
-    return final; // retourne l'indice gagnant de fitness
+    return final_id; // retourne l'indice gagnant de fitness
 }
 
 Expr *srCrossover(Expr *p1, Expr *p2){
