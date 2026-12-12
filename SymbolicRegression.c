@@ -77,10 +77,6 @@ int srTournament(double *fitness, int n, int k){
         aux_semi_finals[i] = fitness[i];
     }
     
-    //
-    // we need a table of indices, I think
-    //
-    
     for(int i = 0; i < n-k; i++){       //removing the indices that "lost" the tournament (the n-k indices)
         int index_lost = randInt(n - i);
         for(int j = 0, int aux_j = 0; j < n-i; j++){
@@ -163,7 +159,7 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
     
     for(int i = 0; i < popSize; i++){
         int iDepth = 1 + (i % pDepth);
-        population[i] = exprRandom(iDepth, varNames, nbVars, ops, nbOps);   //-r: Should we add a maxSize check?
+        population[i] = exprRandom(iDepth, varNames, nbVars, ops, nbOps);
     }
 
     return population;
@@ -247,16 +243,17 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     int G = params->nbGenerations;
 
     for(int gNow = 0; gNow < G; gNow++){
-        // *fitness
-        //
-        //
+        double fitness[popSize];
+        for(int i = 0; i < popSize; i++){
+            fitness[i] = srFitness(population[i], ds, p);
+        }
         Expr** newGens = (Expr**) malloc(popSize*sizeof(Expr*))
         if(!newGens){
            fprintf(stderr, "srRun: Unable to allocate auxiliary memory\n");
             return NULL;
         }
-        newGen[0] = copy(best);
-        for(int newGen = 1; newGen < popSize; newGen)
+        newGen[0] = copy(best);     //what is best?
+        for(int newGen = 1; newGen < popSize; newGen)       //not newGen++ ?
             newGen[newGen] = srChild(population, fitness, varNames, nbVars, ops, nbOP, p);
         
         popFree(population);
