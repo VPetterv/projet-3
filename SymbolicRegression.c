@@ -80,12 +80,6 @@ int srTournament(double *fitness, int n, int k){
     return final_id; // retourne l'indice gagnant de fitness
 }
 
-static int StopRightThere_Checking(Expr *p){
-    // node check
-    if(exprSizeSlow(p) <= params->maxSize)      //-r: should is use Fast or Slow?
-        return 1;
-    return 0;
-}
 
 Expr *srCrossover(Expr *p1, Expr *p2){
     int p1size = exprSize(p1);
@@ -96,14 +90,10 @@ Expr *srCrossover(Expr *p1, Expr *p2){
     // id number of subtree of 1 to override
     int k1 = randInt(p1size);
 
-    // add check to check that 1 stays under maxdepth
-    // ouch!
 
     Expr* p1copy  = exprSubtree(p1, 0);
     Expr* subp2   = exprSubtree(p2, k2);
     p1copy  = exprReplace(p1, k1, subp2);
-
-    if(!StopRightThere_Checking(p1copy)) return NULL;
 
     return p1copy;
 }
@@ -115,9 +105,6 @@ Expr *srMutation(Expr *p, char **varNames, int nbVars, char **ops, int nbOps){
     int sizeP = exprSize(p);
     int kp = randInt(sizeP);
     Expr* pCopy = exprReplace(exprSubtree(p,0), kp, newSub);
-
-    // depth check should be added too
-    if(!StopRightThere_Checking(pCopy)) return NULL;
 
     return pCopy;
 }
@@ -157,6 +144,14 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
 
     return population;
 
+}
+
+static void popFree(Expr** population, int popSize){
+    if(!pop) return NULL;
+    for(int i = 0; i < popSize; i++){
+        exprFree(population[i]);
+    }
+    free(population);
 }
 
 // to be used in a switch 
@@ -208,10 +203,45 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
             Kinder = srPerturbation(elite);
             break;
     }
+
+    if(exprSize(Kinder) > params->maxSize){
+        exprFree(Kinder);
+        return exprCopy(elite);
+    }
     return Kinder;
 }
 
 Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
+
+    char** varNames = dsInputNames(ds);
+    int nbVars = dsNbInput(ds);
+
+    Expr** population = srInitPopulation(varNames, nbVars, ops, nbOP, p)
+
+    
+    int popSize = params->populationSize;
+    int G = params->nbGenerations;
+
+    for(int gNow = 0; gNow < G; gNow++){
+        // *fitness
+        //
+        //
+        Expr** newGens = (Expr**) malloc(popSize*sizeof(Expr*))
+        if(!newGens){
+           fprintf(stderr, "srRun: Unable to allocate auxiliary memory\n");
+            return NULL;
+        }
+        newGen[0] = copy(best);
+        for(int newGen = 1; newGen < popSize; newGen)
+            newGen[newGen] = srChild(population, fitness, varNames, nbVars, ops, nbOP, p);
+        
+        popFree(population);
+        population = newGens;
+    }
+    // when gNow == G
+    Expr* bestBoy = copy(best);
+    popFree(population);
+    return bestBoy;
 
 }
 
