@@ -109,27 +109,54 @@ void exprFree(Expr *e){
     //one malloc, one free
 }
 
-Expr *exprCopy(Expr *e){
+// copies nodes contents withouth children;
+static Expr* Copy(Expr* e, Expr* parent){
     if(!e)  return NULL;
     Expr* copy = (Expr*) malloc(sizeof(Expr));
     if(!copy){
-        fprintf(stderr, "exprCopy: Unable to allocate memory\n");
+        fprintf(stderr, "Copy: Unable to allocate memory\n");
         return NULL;
     }
+
     copy->type = e->type;
-    switch(copy->type){
-        case CONSTANT:
+    if(copy->type == CONSTANT)
             copy->c.constant = e->c.constant;
-            break;
-        default: // OPERATOR or VARIABLE
-            copy->c.name = e->c.name;
-    }
+    else // OPERATOR or VARIABLE
+        copy->c.name = e->c.name;
 
     copy->number = e->number;
-    copy->parent = e->parent;
-    copy->left = exprCopy(e->left);
-    copy->right = exprCopy(e->right);
     
+    return copy;
+}
+
+static Expr* CopyRec(Expr *e, Expr *parent){
+    if(!e)  return NULL;
+    Expr* copy = Copy(e, e->parent);
+    copy->parent = parent;
+    if(e->left){
+        copy->left = CopyRec(e->left, copy);
+        if(!copy->left)
+            goto error;
+    }
+    if(e->right){
+        copy->right = CopyRec(e->right, copy);
+        if(!copy->right)
+            goto error;
+    }
+    return copy;
+
+error:
+    free(copy);
+    return NULL;    
+}
+
+Expr *exprCopy(Expr *e){
+    // e is root
+    Expr* copy = copyRec(e, e->parent);
+    if(!copy){
+        fprintf(stderr, "Copy: Unable to allocate memory\n");
+        return NULL;
+    }
     return copy;
 }
 
@@ -151,7 +178,9 @@ int exprSize(Expr *e){
     // if no right go left
     // if no left return number
     // basically reverse prefix order
-    return e->number;
+    
+    // we start counting at 0 so off by 1
+    return e->number + 1;
 }
 
 static int exprSizeSlow(Expr *e){
@@ -235,31 +264,19 @@ Expr *exprRandom(int maxDepth, char **varNames, int nbVars, char **ops, int nbOp
 
 // finds e with Node Number K
 static Expr* findK(Expr* e, int k){
-    if(e){
-        if(k == e->number)
-            return e;
+    if(!e || k < e->number) 
+        return NULL;
 
-        if(!e->left && e->number > k)
-            return NULL;
+    if(k == e->number)
+        return e;
+    if(e->right && k >= e->right->number)
+        return findK(e->right, k);
+    if(e->number != k)
+        return findK(e->left, k);
 
-        if(e->right && k > e->right->number)
-            return findK(e->right, k);
-
-        if(e->number != k)
-            return findK(e->left, k);
-    }
-    return NULL;
+    return NULL; // failsafe
 }
-static Expr* CopyRec(Expr *e, Expr *parent){
-    if(!e)  return NULL;
-    Expr* copy = Copy(e, e->parent);
-    copy->parent = parent;
-    if(e->left)
-        copy->left = CopyRec(e->left, copy);
-    if(e->right)
-        copy->right = CopyRec(e->right, copy);
-    return copy;
-}
+
 static int AssignRec(Expr* e, int n){
     e->number = n;
     if(e->left)
@@ -291,8 +308,12 @@ Expr *exprSubtree(Expr *e, int k){
 }
 
 Expr *exprReplace(Expr *e, int k, Expr *sub){
-    if(!e)  return NULL;
-    
+    if(!e)   return NULL;
+    if(!sub) return e;   // nothing to change
+    if(!k){              // everything to change
+        exprFree(e);   
+        return sub; 
+    }
     Expr* subRoot = findK(e, k);
     Expr* parent = subRoot->parent;
     if(subRoot == parent->left)
@@ -323,4 +344,3 @@ Expr *exprSimplify(Expr *e){
     if(!e)  return NULL;
     return e;
 }
-
