@@ -5,22 +5,20 @@
 #include "SymbolicRegression.h"
 #include "Random.h"
 
-SRParams *params = (SRParams*) NULL;  // -r: pas sûr pour la variable globale
-
 SRParams srDefaultParams(void){
-    SRParams params = malloc(sizeof(SRParams));
+    SRParams params;
     if(!params){
         fprintf(stderr, "srDefaultParams: Unable to allocate memory\n");
         return NULL;
     }
-    params->populationSize = 1000;
-    params->nbGenerations = 100;
-    params->initialDepth = 4;
-    params->maxSize = 40;
-    params->tournamentSize = 5;
-    params->crossoverRate = 0.7;
-    params->mutationRate = 0.2;
-    params->parsimony = 0.001;
+    params.populationSize = 1000;
+    params.nbGenerations = 100;
+    params.initialDepth = 4;
+    params.maxSize = 40;
+    params.tournamentSize = 5;
+    params.crossoverRate = 0.7;
+    params.mutationRate = 0.2;
+    params.parsimony = 0.001;
     return params;
 }
 
@@ -56,6 +54,7 @@ static double srFitness(Expr *e, Dataset *ds, SRParams p){
         Variance += pow(dsOutput(ds, i) - y_avg, 2);
     }
     Variance /= N;
+    if(!Variance) Variance = 1;
 
     return (MSE/Variance) + lambda * nbNodes;
 }
@@ -110,10 +109,9 @@ Expr *srCrossover(Expr *p1, Expr *p2){
     // id number of subtree of 1 to override
     int k1 = randInt(p1size);
 
-
     Expr* p1copy  = exprSubtree(p1, 0);
     Expr* subp2   = exprSubtree(p2, k2);
-    p1copy  = exprReplace(p1, k1, subp2);
+    p1copy  = exprReplace(p1copy, k1, subp2);
 
     return p1copy;
 }
@@ -202,7 +200,7 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
     // don't need to copy because we just use it as a template
 
     // fitness remove winningPop
-    double *amateurFitness[popSize - 1];
+    double amateurFitness[popSize - 1];
     for(int i = 0, int i_copy = 0; i < popSize; i++){
         if(i == winningPop) continue;
         amateurFitness[i_copy++] = fitness[i];
@@ -212,7 +210,7 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
     Expr* Kinder = NULL;
     switch(randOutcome([coRate, mutRate], 2)){
         case 0:  // crossover
-            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-1))
+            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-1));
             Expr* Papa = pop[iPapa];
             Kinder =  srCrossover(elite, Papa);
             break; 
@@ -236,15 +234,16 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     char** varNames = dsInputNames(ds);
     int nbVars = dsNbInput(ds);
 
-    Expr** population = srInitPopulation(varNames, nbVars, ops, nbOP, p)
+    Expr** population = srInitPopulation(varNames, nbVars, ops, nbOps, &p)
 
     
-    int popSize = params->populationSize;
-    int G = params->nbGenerations;
+    int popSize = p.populationSize;
+    int G = p.nbGenerations;
+
+    double fitness[popSize];
+    int fittest = 0;
 
     for(int gNow = 0; gNow < G; gNow++){
-        double fitness[popSize];
-        int fittest = 0;
         for(int i = 0; i < popSize; i++){           
             fitness[i] = srFitness(population[i], ds, p);
             if(fitness[fittest] > fitness[i])
@@ -255,16 +254,15 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
            fprintf(stderr, "srRun: Unable to allocate auxiliary memory\n");
             return NULL;
         }
-        newGen[0] = exprCopy(population[fittest]);
-        for(int newGen = 1; newGen < popSize; newGen++)
-            newGen[newGen] = srChild(population, fitness, varNames, nbVars, ops, nbOP, p);
+        newGens[0] = exprCopy(population[fittest]);
+        for(int nG = 1; nG < popSize; nG++)
+            newGens[nG] = srChild(population, fitness, varNames, nbVars, ops, nbOP, p);
         
-        popFree(population);
+        popFree(population, popSize);
         population = newGens;
     }
     // when gNow == G
-    double fitness[popSize];
-    int fittest = 0;
+    
     for(int i = 0; i < popSize; i++){           
         fitness[i] = srFitness(population[i], ds, p);
         if(fitness[fittest] > fitness[i])
@@ -272,7 +270,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     }
 
     Expr* bestBoy = exprCopy(population[fittest]);
-    popFree(population);
+    popFree(population, popSize);
     return bestBoy;
 
 }
