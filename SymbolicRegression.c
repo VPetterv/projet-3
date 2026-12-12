@@ -7,10 +7,7 @@
 
 SRParams srDefaultParams(void){
     SRParams params;
-    if(!params){
-        fprintf(stderr, "srDefaultParams: Unable to allocate memory\n");
-        return NULL;
-    }
+
     params.populationSize = 1000;
     params.nbGenerations = 100;
     params.initialDepth = 4;
@@ -78,14 +75,14 @@ int srTournament(double *fitness, int n, int k){
     
     for(int i = 0; i < n-k; i++){       //removing the indices that "lost" the tournament (the n-k indices)
         int index_lost = randInt(n - i);
-        for(int j = 0, int aux_j = 0; j < n-i; j++){
+        for(int j = 0, aux_j = 0; j < n-i; j++){
             if(j == index_lost)
                 continue;
             semi_finals[aux_j++] = aux_semi_finals[j];
         }
         semi_finals[n-i] = 0;
         aux_semi_finals[n-i] =0;
-    }                                   //semi_finals comes out with the k winners
+    }                           //semi_finals comes out with the k winners
 
     double final = semi_finals[0];         //the finalist is the one with the smallest fitness score out of k
     int final_id = 0;
@@ -165,7 +162,7 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
 }
 
 static void popFree(Expr** population, int popSize){
-    if(!pop) return NULL;
+    if(!population) return;
     for(int i = 0; i < popSize; i++){
         exprFree(population[i]);
     }
@@ -201,17 +198,21 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
 
     // fitness remove winningPop
     double amateurFitness[popSize - 1];
-    for(int i = 0, int i_copy = 0; i < popSize; i++){
+    for(int i = 0, i_copy = 0; i < popSize; i++){
         if(i == winningPop) continue;
         amateurFitness[i_copy++] = fitness[i];
     }
 
 
     Expr* Kinder = NULL;
-    switch(randOutcome([coRate, mutRate], 2)){
+    double Rate[] = {coRate, mutRate};
+    switch(randOutcome(Rate, 2)){
         case 0:  // crossover
-            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-1));
-            Expr* Papa = pop[iPapa];
+            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-2) + 1);
+            if(iPapa < winningPop)
+                Expr* Papa = pop[iPapa];
+            else
+                Expr* Papa = pop[iPapa - 1];
             Kinder =  srCrossover(elite, Papa);
             break; 
         case 1:  // mutation
@@ -220,6 +221,9 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
         default: // perturb 
             Kinder = srPerturbation(elite);
             break;
+    }
+    if(!Kinder){
+        return exprCopy(elite);
     }
 
     if(exprSize(Kinder) > params->maxSize){
@@ -232,11 +236,14 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
 Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
 
     char** varNames = dsInputNames(ds);
-    int nbVars = dsNbInput(ds);
+    int nbVars = dsNbInputs(ds);
 
-    Expr** population = srInitPopulation(varNames, nbVars, ops, nbOps, &p)
+    Expr** population = srInitPopulation(varNames, nbVars, ops, nbOps, &p);
+    if (!population) {
+        fprintf(stderr, "srRun: Population initialization failed\n");
+        return NULL;
+    }
 
-    
     int popSize = p.populationSize;
     int G = p.nbGenerations;
 
@@ -249,14 +256,14 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
             if(fitness[fittest] > fitness[i])
                 fittest = i;
         }
-        Expr** newGens = (Expr**) malloc(popSize*sizeof(Expr*))
+        Expr** newGens = (Expr**) malloc(popSize*sizeof(Expr*));
         if(!newGens){
            fprintf(stderr, "srRun: Unable to allocate auxiliary memory\n");
             return NULL;
         }
         newGens[0] = exprCopy(population[fittest]);
         for(int nG = 1; nG < popSize; nG++)
-            newGens[nG] = srChild(population, fitness, varNames, nbVars, ops, nbOP, p);
+            newGens[nG] = srChild(population, fitness, varNames, nbVars, ops, nbOps, &p);
         
         popFree(population, popSize);
         population = newGens;
