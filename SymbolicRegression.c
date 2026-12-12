@@ -35,6 +35,8 @@ double srMSE(Expr *e, Dataset *ds){
     return mean/nbSamples;
 }
 
+// no offense but I'm not sure of this algorithm
+
 int srTournament(double *fitness, int n, int k){
     //fitness: tableau de n individus et leurs fitness
     // où fitness[i] est le fitness de l'individu i.
@@ -43,11 +45,18 @@ int srTournament(double *fitness, int n, int k){
 
     double semi_finals[n];
     double aux_semi_finals[n];
+    // pour un n suffisamment grand on peut ne plus
+    // avoir de mémoire
+
     for(int i = 0; i < n; i++){      //making a copy of fitness
         semi_finals[i] = fitness[i];
         aux_semi_finals[i] = fitness[i];
     }
-
+    
+    //
+    // we need a table of indices, I think
+    //
+    
     for(int i = 0; i < n-k; i++){       //removing the indices that "lost" the tournament (the n-k indices)
         int index_lost = randInt(n - i);
         for(int j = 0, int aux_j = 0; j < n-i; j++){
@@ -60,14 +69,13 @@ int srTournament(double *fitness, int n, int k){
     }                                   //semi_finals comes out with the k winners
 
     int final = semi_finals[0];         //the finalist is the one with the smallest fitness score out of k
-    for(int i = 0; i < k; i++){
+    for(int i = 1; i < k; i++){
         if(final > semi_finals[i])
             final = semi_finals[i];
     }
-    return final;
+    return final; // retourne l'indice gagnant de fitness
 }
 
-    // To be completed
 Expr *srCrossover(Expr *p1, Expr *p2){
     int p1size = exprSize(p1);
     int p2size = exprSize(p2);
@@ -110,6 +118,7 @@ Expr *srPerturbation(Expr *p){
 
     // random from 1 to 0.001
     double sigma = pow(10, -1*randInt(4)); // 10^0, 10^-1, 10^-2, 10^-3
+    
     // standard deviation sigma is added to each constant
     exprPerturbConstants(pCopy, sigma);
 
@@ -127,7 +136,7 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
         return NULL;
     }
     
-    for(int i = 0; i< popSize; i++){
+    for(int i = 0; i < popSize; i++){
         int iDepth = 1 + (i % pDepth);
         population[i] = exprRandom(iDepth, varNames, nbVars, ops, nbOps);
     }
@@ -136,9 +145,28 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
 
 }
 
+static int randOutcome(double weights[],int n){
+    // *weights: array of % probabilities of size n;
+    
+    double r = randUniform(); // random number in [0,1[
+    double cumulative = 0.0;
+
+    for (int i = 0; i < n; i++) {
+        cumulative += weights[i];
+        if (r < cumulative) return i;
+    }
+    
+    return n - 1;
+}
+
+
 Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
               char **ops, int nbOps, SRParams *params){
+    int winningPop = 
+    
 
+    
+    switch(randOutcome([]))
 }
 
 Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
