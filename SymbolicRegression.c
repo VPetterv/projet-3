@@ -35,6 +35,7 @@ double srMSE(Expr *e, Dataset *ds){
     return mean/nbSamples;
 }
 
+
 static double srFitness(Expr *e, Dataset *ds, SRParams p){
     double MSE = srMSE(e, ds);
     double lambda = p.parsimony;
@@ -59,7 +60,6 @@ static double srFitness(Expr *e, Dataset *ds, SRParams p){
     return (MSE/Variance) + lambda * nbNodes;
 }
 
-// no offense but I'm not sure of this algorithm
 
 int srTournament(double *fitness, int n, int k){
     //fitness: tableau de n individus et leurs fitness
@@ -244,23 +244,34 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
 
     for(int gNow = 0; gNow < G; gNow++){
         double fitness[popSize];
-        for(int i = 0; i < popSize; i++){
+        int fittest = 0;
+        for(int i = 0; i < popSize; i++){           
             fitness[i] = srFitness(population[i], ds, p);
+            if(fitness[fittest] > fitness[i])
+                fittest = i;
         }
         Expr** newGens = (Expr**) malloc(popSize*sizeof(Expr*))
         if(!newGens){
            fprintf(stderr, "srRun: Unable to allocate auxiliary memory\n");
             return NULL;
         }
-        newGen[0] = copy(best);     //what is best?
-        for(int newGen = 1; newGen < popSize; newGen)       //not newGen++ ?
+        newGen[0] = exprCopy(population[fittest]);
+        for(int newGen = 1; newGen < popSize; newGen++)
             newGen[newGen] = srChild(population, fitness, varNames, nbVars, ops, nbOP, p);
         
         popFree(population);
         population = newGens;
     }
     // when gNow == G
-    Expr* bestBoy = copy(best);
+    double fitness[popSize];
+    int fittest = 0;
+    for(int i = 0; i < popSize; i++){           
+        fitness[i] = srFitness(population[i], ds, p);
+        if(fitness[fittest] > fitness[i])
+            fittest = i;
+    }
+
+    Expr* bestBoy = exprCopy(population[fittest]);
     popFree(population);
     return bestBoy;
 
