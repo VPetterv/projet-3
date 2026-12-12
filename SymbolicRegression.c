@@ -5,18 +5,23 @@
 #include "SymbolicRegression.h"
 #include "Random.h"
 
-SRParams *Params = (SRParams*) NULL;  // -r: pas sûr pour la variable globale
+SRParams *params = (SRParams*) NULL;  // -r: pas sûr pour la variable globale
 
 SRParams srDefaultParams(void){
-    Params->populationSize = 1000;
-    Params->nbGenerations = 100;
-    Params->initialDepth = 4;
-    Params->maxSize = 40;
-    Params->tournamentSize = 5;
-    Params->crossoverRate = 0.7;
-    Params->mutationRate = 0.2;
-    Params->parsimony = 0.001;
-    return Params;
+    SRParams params = malloc(sizeof(SRParams));
+    if(!params){
+        fprintf(stderr, "srDefaultParams: Unable to allocate memory\n");
+        return NULL;
+    }
+    params->populationSize = 1000;
+    params->nbGenerations = 100;
+    params->initialDepth = 4;
+    params->maxSize = 40;
+    params->tournamentSize = 5;
+    params->crossoverRate = 0.7;
+    params->mutationRate = 0.2;
+    params->parsimony = 0.001;
+    return params;
 }
 
 double srMSE(Expr *e, Dataset *ds){
@@ -71,7 +76,7 @@ Expr *srCrossover(Expr *p1, Expr *p2){
     int k2 = randInt(p2size);
     // id number of subtree of 1 to override
     int k1 = randInt(p1size);
-    
+
     // add check to check that 1 stays under maxdepth
     // ouch!
 
@@ -89,9 +94,9 @@ Expr *srMutation(Expr *p, char **varNames, int nbVars, char **ops, int nbOps){
     int sizeP = exprSize(p);
     int kp = randInt(sizeP);
     Expr* pCopy = exprReplace(exprSubtree(p,0), kp, newSub);
-    
+
     // depth check should be added too
-        
+
     return pCopy;
 }
 
@@ -113,6 +118,21 @@ Expr *srPerturbation(Expr *p){
 
 Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
                         SRParams *params){
+
+    int popSize = params->populationSize;
+    int pDepth = params->initialDepth;
+    Expr **population = (Expr**) malloc(popSize*sizeof(Expr*));
+    if(!population){
+        fprintf(stderr, "srInitPopulation: Unable to allocate memory\n");
+        return NULL;
+    }
+    
+    for(int i = 0; i< popSize; i++){
+        int iDepth = 1 + (i % pDepth);
+        population[i] = exprRandom(iDepth, varNames, nbVars, ops, nbOps);
+    }
+
+    return population;
 
 }
 
