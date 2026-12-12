@@ -178,33 +178,37 @@ static int randOutcome(double weights[],int n){
 Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
               char **ops, int nbOps, SRParams *params){
     
+    double coRate  = params->crossoverRate;
+    double mutRate = params->mutationRate;
+    int popSize = params->populationSize;
 
-    int winningPop = srTournament(fitness, params->populationSize, params->populationSize);      //-r: are your sure with k = 0 ? no winners?
+    int winningPop = srTournament(fitness, popSize, popSize);
     Expr* elite = pop[winningPop];
-    double *amateurFitness[params->populationSize - 1];
-    for(int i = 0, int i_copy = 0; i < params->populationSize; i++){
+    // don't need to copy because we just use it as a template
+
+    // fitness remove winningPop
+    double *amateurFitness[popSize - 1];
+    for(int i = 0, int i_copy = 0; i < popSize; i++){
         if(i == winningPop) continue;
         amateurFitness[i_copy++] = fitness[i];
     }
-    // don't need to copy because we just use it as a template
 
-    double coRate  = params->crossoverRate;
-    double mutRate = params->mutationRate;
 
     Expr* Kinder = NULL;
     switch(randOutcome([coRate, mutRate], 2)){
-        case 0: // crossover
-            int iPapa = srTournament(fitness, params->populationSize, randInt(params->populationSize) /*remove one because that's the winner*/)
+        case 0:  // crossover
+            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-1))
             Expr* Papa = pop[iPapa];
             Kinder =  srCrossover(elite, Papa);
             break; 
-        case 1: // mutation
+        case 1:  // mutation
             Kinder = srMutation(elite, varNames, nbVars, ops, nbOps);
             break; 
-        case 2: // perturb 
+        default: // perturb 
             Kinder = srPerturbation(elite);
             break;
     }
+    return Kinder;
 }
 
 Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
