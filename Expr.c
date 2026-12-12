@@ -83,7 +83,7 @@ Expr *exprOp(const char *op, Expr *left, Expr *right){
 
     Expr* e = (Expr*) malloc(sizeof(Expr));
     if(!e){
-        fprintf(stderr, "exprOP: Unable to allocate memory\n");
+        fprintf(stderr, "exprOp: Unable to allocate memory\n");
         return NULL;
     }
     e->type = OPERATOR;
@@ -92,10 +92,13 @@ Expr *exprOp(const char *op, Expr *left, Expr *right){
     e->number = left->number + 1;
     e->parent = NULL;
     e->left = left;
+    e->left->parent = e;
     e->right = NULL;
     
-    if(opArity(op) == 2) // 1 or 2
+    if(opArity(op) == 2){
         e->right = right;
+        e->right->parent = e;
+    }
 
     return e;
 }
@@ -109,8 +112,8 @@ void exprFree(Expr *e){
     //one malloc, one free
 }
 
-// copies nodes contents withouth children;
-static Expr* Copy(Expr* e, Expr* parent){
+// copies nodes contents withouth links;
+static Expr* Copy(Expr* e){
     if(!e)  return NULL;
     Expr* copy = (Expr*) malloc(sizeof(Expr));
     if(!copy){
@@ -128,10 +131,10 @@ static Expr* Copy(Expr* e, Expr* parent){
     
     return copy;
 }
-
+// pastes links of a node;
 static Expr* CopyRec(Expr *e, Expr *parent){
     if(!e)  return NULL;
-    Expr* copy = Copy(e, e->parent);
+    Expr* copy = Copy(e);
     copy->parent = parent;
     if(e->left){
         copy->left = CopyRec(e->left, copy);
@@ -200,17 +203,24 @@ static int exprSizeSlow(Expr *e){
 
 }
 
-
 void exprPrint(Expr *e, FILE *fp){
     if (!e || !fp) return;
 
     switch(e->type){
         case OPERATOR:
-            fprintf(fp, "(");
-            exprPrint(e->left, fp);
-            fprintf(fp, "%s", e->c.name);           
-            exprPrint(e->right, fp);
-            fprintf(fp, ")");
+            if(opArity(e->c.name)-1){ // arity 2
+                fprintf(fp, "(");
+                exprPrint(e->left, fp);
+                fprintf(fp, "%s", e->c.name);           
+                exprPrint(e->right, fp);
+                fprintf(fp, ")");
+            }
+            else{ // arity 1 cause 1-1= 0
+                fprintf(fp, "%s", e->c.name);           
+                fprintf(fp, "(");
+                exprPrint(e->left, fp);
+                fprintf(fp, ")");
+            }
             break;
         case VARIABLE:
                 fprintf(fp, "%s", e->c.name);
@@ -228,7 +238,8 @@ double exprEval(Expr *e, Dict *values){
 
         case OPERATOR:
             return opApply(e->c.name, 
-                exprEval(e->left, values), exprEval(e->right, values));
+                    exprEval(e->left, values), exprEval(e->right, values)
+                    );
             
         case CONSTANT:
             return e->c.constant;
@@ -237,29 +248,33 @@ double exprEval(Expr *e, Dict *values){
     }
 }
 
-
 Expr *exprRandom(int maxDepth, char **varNames, int nbVars, char **ops, int nbOps){
     //max depth = chaine de op la plus grande
     // **varNames un tableau donnée de longeur nbVars (idem pr ops)
-    if(maxDepth == 0){
-        if(randInt(2))
-            return exprConst(randNormal());
-        return exprVar(varNames[randInt(nbVars)]);
-    }
-    Expr* e = (Expr*) NULL;
-    switch(randInt(3)){
-        case 0: //operators
-            e = exprOp(ops[randInt(nbOps)], exprRandom(maxDepth - 1, varNames, nbVars, ops, nbOps), exprRandom(maxDepth - 1, varNames, nbVars, ops, nbOps));
-            break;
-        case 1: //variables
-            e = exprVar(varNames[randInt(nbVars)]);
-            break;
-        case 2: //constants
-            e = exprConst(randNormal());
-            break;
-    }
+    
+    if(maxDepth == 0)
+        goto leaf;
+    if(randUniform() < 0.3)
+        goto leaf;
+// else operator;
+    char* chosenOP = ops[randInt(nbOps)];
+    Expr* left = exprRandom(maxDepth - 1, varNames, nbVars, ops, nbOps);
+    Expr* right = NULL;
+    if(opArity(chosenOP) - 1){ // if arity 2
+        right = exprRandom(maxDepth - 1, varNames, nbVars, ops, nbOps);
+    } 
 
+    Expr* e = exprOp(chosenOP, left, right);    
     return e;
+leaf:
+    if(randUniform() < 0.6)
+        return exprVar(varNames[randInt(nbVars)]);
+    //else constant
+    if(randInt(2)) // 0 or 1
+        int val = randInt(11) - 5; // integer from -5 to 5 included
+        return exprConst(val);
+    double value = randUniform()*5 - 5 // double in -5 to 5 excluded
+    return exprConst(value);
 }
 
 // finds e with Node Number K
@@ -294,7 +309,7 @@ static void numberAssignment(Expr* e){
         size = AssignRec(e, e->parent->number + 1);    
     
     // if this is the case then I goofed up
-    if(size != exprSize(e)){
+    if(size + 1 != exprSize(e)){
         puts("Bad Assignment\n");
         exit(EXIT_FAILURE);
     }   
@@ -311,8 +326,9 @@ Expr *exprReplace(Expr *e, int k, Expr *sub){
     if(!e)   return NULL;
     if(!sub) return e;   // nothing to change
     if(!k){              // everything to change
-        exprFree(e);   
-        return sub; 
+        exprFree(e);
+        e = exprCopy(sub);
+        goto end;
     }
     Expr* subRoot = findK(e, k);
     Expr* parent = subRoot->parent;
@@ -321,6 +337,7 @@ Expr *exprReplace(Expr *e, int k, Expr *sub){
     else if(subRoot == parent->right)
         parent->right = sub;
 
+end:        
     numberAssignment(e);
     exprFree(subRoot);
     return e; // root of tree    
