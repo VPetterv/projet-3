@@ -145,6 +145,7 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
 
 }
 
+// to be used in a switch 
 static int randOutcome(double weights[],int n){
     // *weights: array of % probabilities of size n;
     
@@ -165,8 +166,13 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
     int winningPop = 
     
 
-    
-    switch(randOutcome([]))
+    double coRate  = params->crossoverRate;
+    double mutRate = params->mutationRate;
+    switch(randOutcome([corate, mutRate], 2)){
+        case 0: // crossover
+        case 1: // mutation
+        case 2: // perturb 
+    }
 }
 
 Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
