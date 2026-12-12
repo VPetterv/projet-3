@@ -128,7 +128,7 @@ Expr *srPerturbation(Expr *p){
 * constant, sigma being drawn at random among 1, 0.1, 0.01 and 0.001. */
 
     // copy of p
-    Expr* pCopy  = exprSubtree(p, 0);
+    Expr* pCopy  = exprSubtree(p, 0);  //-r: Could've used exprCopy(p)
 
     // random from 1 to 0.001
     double sigma = pow(10, -1*randInt(4)); // 10^0, 10^-1, 10^-2, 10^-3
@@ -152,7 +152,7 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
     
     for(int i = 0; i < popSize; i++){
         int iDepth = 1 + (i % pDepth);
-        population[i] = exprRandom(iDepth, varNames, nbVars, ops, nbOps);
+        population[i] = exprRandom(iDepth, varNames, nbVars, ops, nbOps);   //-r: Should we add a maxSize check?
     }
 
     return population;
@@ -179,17 +179,22 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
               char **ops, int nbOps, SRParams *params){
     
 
-    int winningPop = srTournament(fitness, params->populationSize, 0);
+    int winningPop = srTournament(fitness, params->populationSize, params->populationSize);      //-r: are your sure with k = 0 ? no winners?
     Expr* elite = pop[winningPop];
+    double *amateurFitness[params->populationSize - 1];
+    for(int i = 0, int i_copy = 0; i < params->populationSize; i++){
+        if(i == winningPop) continue;
+        amateurFitness[i_copy++] = fitness[i];
+    }
     // don't need to copy because we just use it as a template
 
     double coRate  = params->crossoverRate;
     double mutRate = params->mutationRate;
 
     Expr* Kinder = NULL;
-    switch(randOutcome([corate, mutRate], 2)){
+    switch(randOutcome([coRate, mutRate], 2)){
         case 0: // crossover
-            int iPapa = srTournament(fitness, params->populationSize, 1 /*remove one because that's the winner*/)
+            int iPapa = srTournament(fitness, params->populationSize, randInt(params->populationSize) /*remove one because that's the winner*/)
             Expr* Papa = pop[iPapa];
             Kinder =  srCrossover(elite, Papa);
             break; 
