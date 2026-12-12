@@ -167,15 +167,28 @@ static int randOutcome(double weights[],int n){
 
 Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
               char **ops, int nbOps, SRParams *params){
-    int winningPop = 
     
+
+    int winningPop = srTournament(fitness, params->populationSize, 0);
+    Expr* elite = pop[winningPop];
+    // don't need to copy because we just use it as a template
 
     double coRate  = params->crossoverRate;
     double mutRate = params->mutationRate;
+
+    Expr* Kinder = NULL;
     switch(randOutcome([corate, mutRate], 2)){
         case 0: // crossover
+            int iPapa = srTournament(fitness, params->populationSize, 1 /*remove one because that's the winner*/)
+            Expr* Papa = pop[iPapa];
+            Kinder =  srCrossover(elite, Papa);
+            break; 
         case 1: // mutation
+            Kinder = srMutation(elite, varNames, nbVars, ops, nbOps);
+            break; 
         case 2: // perturb 
+            Kinder = srPerturbation(elite);
+            break;
     }
 }
 
