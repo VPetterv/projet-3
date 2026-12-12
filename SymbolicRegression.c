@@ -35,6 +35,30 @@ double srMSE(Expr *e, Dataset *ds){
     return mean/nbSamples;
 }
 
+static double srFitness(Expr *e, Dataset *ds, SRParams p){
+    double MSE = srMSE(e, ds);
+    double lambda = p.parsimony;
+    int nbNodes = exprSize(e);
+    int N = dsNbSamples(ds);
+    
+    double y_avg = 0.0;
+    double Variance = 0.0;
+
+    //find y_avg
+    for(int i = 0; i < N; i++){
+        y_avg += dsOutput(ds, i);
+    }
+    y_avg /= N;
+
+    //find Variance
+    for(int i = 0; i < N; i++){
+        Variance += pow(dsOutput(ds, i) - y_avg, 2);
+    }
+    Variance /= N;
+
+    return (MSE/Variance) + lambda * nbNodes;
+}
+
 // no offense but I'm not sure of this algorithm
 
 int srTournament(double *fitness, int n, int k){
