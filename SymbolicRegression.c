@@ -16,6 +16,7 @@ SRParams srDefaultParams(void){
     params.crossoverRate = 0.7;
     params.mutationRate = 0.2;
     params.parsimony = 0.001;
+    
     return params;
 }
 
@@ -192,7 +193,7 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
     double mutRate = params->mutationRate;
     int popSize = params->populationSize;
 
-    int winningPop = srTournament(fitness, popSize, popSize);
+    int winningPop = srTournament(fitness, popSize, randInt(popSize-1)+1);
     Expr* elite = pop[winningPop];
     // don't need to copy because we just use it as a template
 
@@ -205,14 +206,11 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
 
 
     Expr* Kinder = NULL;
-    double Rate[] = {coRate, mutRate};
-    switch(randOutcome(Rate, 2)){
+    switch(randOutcome((double[]){coRate, mutRate}, 2)){
         case 0:  // crossover
-            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-2) + 1);
-            if(iPapa < winningPop)
-                Expr* Papa = pop[iPapa];
-            else
-                Expr* Papa = pop[iPapa - 1];
+            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-2)+1);
+            if(iPapa >= winningPop) Papa++;
+            Expr* Papa = pop[iPapa];
             Kinder =  srCrossover(elite, Papa);
             break; 
         case 1:  // mutation
@@ -249,7 +247,6 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
 
     double fitness[popSize];
     int fittest = 0;
-
     for(int gNow = 0; gNow < G; gNow++){
         for(int i = 0; i < popSize; i++){           
             fitness[i] = srFitness(population[i], ds, p);
