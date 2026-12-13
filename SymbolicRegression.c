@@ -32,9 +32,9 @@ double srMSE(Expr *e, Dataset *ds){
 }
 
 
-static double srFitness(Expr *e, Dataset *ds, double variance, SRParams p){
+static double srFitness(Expr *e, Dataset *ds, double variance, SRParams *p){
     double MSE = srMSE(e, ds);
-    double lambda = p.parsimony;
+    double lambda = p->parsimony;
     int nbNodes = exprSize(e);
 
     return (MSE/variance) + lambda * nbNodes;
@@ -47,7 +47,7 @@ int srTournament(double *fitness, int n, int k){
     // k individus des n sont pris au hasard et celui avec
     // le fitness le plus petit est return
 
-    int indices = (int) malloc(n*sizeof(int))
+    int* indices = (int*) malloc(n*sizeof(int));
     for(int i = 0; i < n; i++)
         indices[i] = i;
 
@@ -105,7 +105,7 @@ Expr *srPerturbation(Expr *p){
 * constant, sigma being drawn at random among 1, 0.1, 0.01 and 0.001. */
 
     // copy of p
-    Expr* pCopy  = exprSubtree(p, 0);  //-r: Could've used exprCopy(p)
+    Expr* pCopy  = exprCopy(p);
 
     // random from 1 to 0.001
     double sigma = pow(10, -1*randInt(4)); // 10^0, 10^-1, 10^-2, 10^-3
@@ -176,6 +176,7 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
     // don't need to copy because we just use it as a template
 
     // fitness remove winningPop
+    // no inbreeding
     double amateurFitness[popSize - 1];
     for(int i = 0, i_copy = 0; i < popSize; i++){
         if(i == winningPop) continue;
@@ -245,7 +246,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     int fittest = 0;
     for(int gNow = 0; gNow < G; gNow++){
         for(int i = 0; i < popSize; i++){           
-            fitness[i] = srFitness(population[i], ds, var, p);
+            fitness[i] = srFitness(population[i], ds, var, &p);
             if(fitness[fittest] > fitness[i])
                 fittest = i;
         }
@@ -266,7 +267,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     // when gNow == G
     
     for(int i = 0; i < popSize; i++){           
-        fitness[i] = srFitness(population[i], ds, p);
+        fitness[i] = srFitness(population[i], ds, var, &p);
         if(fitness[fittest] > fitness[i])
             fittest = i;
     }

@@ -51,17 +51,7 @@ static int AssignRec(Expr* e, int n){
 }
 static void numberAssignment(Expr* e){
     if(!e) return;
-    // e is always root!
-    
-    // int size = 
-    AssignRec(e, 0);
-
-    // if this is the case then I goofed up
-    // if(size != exprSizeSlow(e)){
-    //     fprintf(stderr, "numberAssignment: bad assignment\n");
-    //     exit(EXIT_FAILURE);
-    // }   
-    return;
+    AssignRec(e, 0);  
 }
 
 Expr *exprConst(double value){
@@ -208,24 +198,6 @@ int exprSize(Expr *e){
     return e->number + 1;
 }
 
-// verification function
-static int exprSizeSlow(Expr *e){
-    if(!e)  return 0;
-    // we can return 0
-    // because in normal operation 
-    // a node has to exist to be entered
-
-    if(!e->left)    // left MUST exist before right 
-        return 1; // leaf
-    
-    int size = exprSizeSlow(e->left);
-    if(e->right) 
-        size += exprSizeSlow(e->right);
-
-    return size;
-
-}
-
 void exprPrint(Expr *e, FILE *fp){
     if (!e || !fp) return;
 
@@ -353,7 +325,7 @@ Expr *exprReplace(Expr *e, int k, Expr *sub){
     else
         repParent->right = sub;
     exprFree(replaced);
-    
+
     if(!sub)
         sub->parent = repParent;  
     
