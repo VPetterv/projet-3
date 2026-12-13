@@ -237,6 +237,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     double fitness[popSize];
     int fittest = 0;
     for(int gNow = 0; gNow < G; gNow++){
+        fittest = 0;
         for(int i = 0; i < popSize; i++){           
             fitness[i] = srFitness(population[i], ds, p);
             if(fitness[fittest] > fitness[i])
@@ -245,6 +246,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
         Expr** newGens = (Expr**) malloc(popSize*sizeof(Expr*));
         if(!newGens){
            fprintf(stderr, "srRun: Unable to allocate auxiliary memory\n");
+           popFree(population, popSize);
             return NULL;
         }
         newGens[0] = exprCopy(population[fittest]);
