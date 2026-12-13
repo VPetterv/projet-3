@@ -64,37 +64,26 @@ int srTournament(double *fitness, int n, int k){
     // k individus des n sont pris au hasard et celui avec
     // le fitness le plus petit est return
 
-    double semi_finals[n];
-    double aux_semi_finals[n];
-    // pour un n suffisamment grand on peut ne plus
-    // avoir de mémoire
+    int indicies[n];
+    for(int i = 0; i < n; i++)
+        indicies[i] = i;
 
-    for(int i = 0; i < n; i++){      //making a copy of fitness
-        semi_finals[i] = fitness[i];
-        aux_semi_finals[i] = fitness[i];
-    }
-    
-    for(int i = 0; i < n-k; i++){       //removing the indices that "lost" the tournament (the n-k indices)
-        int index_lost = randInt(n - i);
-        for(int j = 0, aux_j = 0; j < n-i; j++){
-            if(j == index_lost)
-                continue;
-            semi_finals[aux_j++] = aux_semi_finals[j];
-        }
-        semi_finals[n-i] = 0;
-        aux_semi_finals[n-i] =0;
-    }                           //semi_finals comes out with the k winners
+    int winner;
+    for(int i = 0; i < k; i++){     //selecting k indicies
+        int j = i + randInt(n - i);
 
-    double final = semi_finals[0];         //the finalist is the one with the smallest fitness score out of k
-    int final_id = 0;
+        int temp = indicies[i];      //swapping the random indicies to place i in indicies
+        indicies[i] = indicies[j];    //to have the k first elements be the selected individuals
+        indicies[j] = temp;
 
-    for(int i = 1; i < k; i++){
-        if(final > semi_finals[i]){
-            final = semi_finals[i];
-            final_id = i;
+        if(i == 0)
+            winner = indicies[i];
+        else{
+            if(fitness[indicies[i]] < fitness[winner])
+                winner = indicies[i];
         }
     }
-    return final_id; // retourne l'indice gagnant de fitness
+    return winner;
 }
 
 
