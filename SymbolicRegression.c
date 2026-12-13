@@ -32,29 +32,12 @@ double srMSE(Expr *e, Dataset *ds){
 }
 
 
-static double srFitness(Expr *e, Dataset *ds, SRParams p){
+static double srFitness(Expr *e, Dataset *ds, double variance, SRParams p){
     double MSE = srMSE(e, ds);
     double lambda = p.parsimony;
     int nbNodes = exprSize(e);
-    int N = dsNbSamples(ds);
-    
-    double y_avg = 0.0;
-    double Variance = 0.0;
 
-    //find y_avg
-    for(int i = 0; i < N; i++){
-        y_avg += dsOutput(ds, i);
-    }
-    y_avg /= N;
-
-    //find Variance
-    for(int i = 0; i < N; i++){
-        Variance += pow(dsOutput(ds, i) - y_avg, 2);
-    }
-    Variance /= N;
-    if(!Variance) Variance = 1;
-
-    return (MSE/Variance) + lambda * nbNodes;
+    return (MSE/variance) + lambda * nbNodes;
 }
 
 
@@ -107,6 +90,7 @@ Expr *srCrossover(Expr *p1, Expr *p2){
 Expr *srMutation(Expr *p, char **varNames, int nbVars, char **ops, int nbOps){
     if(!p) return NULL;
     Expr* newSub = exprRandom(2, varNames, nbVars, ops, nbOps);
+    // NULL is also a mutation, yk? 
 
     int sizeP = exprSize(p);
     int kp = randInt(sizeP);
@@ -229,7 +213,25 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     char** varNames = dsInputNames(ds);
     int nbVars = dsNbInputs(ds);
 
+    // variance
+    int N = dsNbSamples(ds);
     
+    double y_avg = 0.0;
+    double var = 0.0;
+
+    //find y_avg
+    for(int i = 0; i < N; i++){
+        y_avg += dsOutput(ds, i);
+    }
+    y_avg /= N;
+
+    //find variance
+    for(int i = 0; i < N; i++){
+        double diff = dsOutput(ds, i) - y_avg;
+        var += diff * diff;
+    }
+    var /= N;
+
     Expr** population = srInitPopulation(varNames, nbVars, ops, nbOps, &p);
     if (!population) {
         fprintf(stderr, "srRun: Population initialization failed\n");
@@ -243,7 +245,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     int fittest = 0;
     for(int gNow = 0; gNow < G; gNow++){
         for(int i = 0; i < popSize; i++){           
-            fitness[i] = srFitness(population[i], ds, p);
+            fitness[i] = srFitness(population[i], ds, var, p);
             if(fitness[fittest] > fitness[i])
                 fittest = i;
         }
