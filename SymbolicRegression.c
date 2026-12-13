@@ -64,25 +64,26 @@ int srTournament(double *fitness, int n, int k){
     // k individus des n sont pris au hasard et celui avec
     // le fitness le plus petit est return
 
-    int indicies[n];
+    int indices = (int) malloc(n*sizeof(int))
     for(int i = 0; i < n; i++)
-        indicies[i] = i;
+        indices[i] = i;
 
-    int winner;
-    for(int i = 0; i < k; i++){     //selecting k indicies
+    int winner = randInt(n);
+    for(int i = 0; i < k; i++){     //selecting k indices
         int j = i + randInt(n - i);
 
-        int temp = indicies[i];      //swapping the random indicies to place i in indicies
-        indicies[i] = indicies[j];    //to have the k first elements be the selected individuals
-        indicies[j] = temp;
+        int temp = indices[i];      //swapping the random indices to place i in indices
+        indices[i] = indices[j];    //to have the k first elements be the selected individuals
+        indices[j] = temp;
 
         if(i == 0)
-            winner = indicies[i];
+            winner = indices[i];
         else{
-            if(fitness[indicies[i]] < fitness[winner])
-                winner = indicies[i];
+            if(fitness[indices[i]] < fitness[winner])
+                winner = indices[i];
         }
     }
+    free(indices);
     return winner;
 }
 
@@ -174,7 +175,7 @@ static int randOutcome(double weights[],int n){
         if (r < cumulative) return i;
     }
     
-    return n - 1;
+    return n;
 }
 
 
@@ -241,7 +242,6 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     double fitness[popSize];
     int fittest = 0;
     for(int gNow = 0; gNow < G; gNow++){
-        
         for(int i = 0; i < popSize; i++){           
             fitness[i] = srFitness(population[i], ds, p);
             if(fitness[fittest] > fitness[i])
