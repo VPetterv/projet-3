@@ -136,6 +136,8 @@ Expr **srInitPopulation(char **varNames, int nbVars, char **ops, int nbOps,
 
     int popSize = params->populationSize;
     int pDepth = params->initialDepth;
+    if(!pDepth) pDepth++;
+
     Expr **population = (Expr**) malloc(popSize*sizeof(Expr*));
     if(!population){
         fprintf(stderr, "srInitPopulation: Unable to allocate memory\n");
@@ -182,8 +184,9 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
     double coRate  = params->crossoverRate;
     double mutRate = params->mutationRate;
     int popSize = params->populationSize;
+    int tSize = params->tournamentSize;
 
-    int winningPop = srTournament(fitness, popSize, randInt(popSize-1)+1);
+    int winningPop = srTournament(fitness, popSize, tSize);
     Expr* elite = pop[winningPop];
     // don't need to copy because we just use it as a template
 
@@ -198,7 +201,7 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
     Expr* Kinder = NULL;
     switch(randOutcome((double[]){coRate, mutRate}, 2)){
         case 0:{  // crossover
-            int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-2)+1);
+            int iPapa = srTournament(amateurFitness, popSize-1, tSize);
             if(iPapa >= winningPop) iPapa++;
             Expr* Papa = pop[iPapa];
             Kinder =  srCrossover(elite, Papa);
@@ -238,7 +241,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
     double fitness[popSize];
     int fittest = 0;
     for(int gNow = 0; gNow < G; gNow++){
-        fittest = 0;
+        
         for(int i = 0; i < popSize; i++){           
             fitness[i] = srFitness(population[i], ds, p);
             if(fitness[fittest] > fitness[i])
@@ -256,6 +259,7 @@ Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
         
         popFree(population, popSize);
         population = newGens;
+        fittest = 0;
     }
     // when gNow == G
     
