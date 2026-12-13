@@ -109,7 +109,7 @@ Expr *srCrossover(Expr *p1, Expr *p2){
 
     Expr* p1copy  = exprSubtree(p1, 0);
     Expr* subp2   = exprSubtree(p2, k2);
-    p1copy  = exprReplace(p1copy, k1, subp2);
+          p1copy  = exprReplace(p1copy, k1, subp2);
 
     return p1copy;
 }
@@ -207,12 +207,12 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
 
     Expr* Kinder = NULL;
     switch(randOutcome((double[]){coRate, mutRate}, 2)){
-        case 0:  // crossover
+        case 0:{  // crossover
             int iPapa = srTournament(amateurFitness, popSize-1, randInt(popSize-2)+1);
-            if(iPapa >= winningPop) Papa++;
+            if(iPapa >= winningPop) iPapa++;
             Expr* Papa = pop[iPapa];
             Kinder =  srCrossover(elite, Papa);
-            break; 
+            break; }
         case 1:  // mutation
             Kinder = srMutation(elite, varNames, nbVars, ops, nbOps);
             break; 
@@ -232,10 +232,10 @@ Expr *srChild(Expr **pop, double *fitness, char **varNames, int nbVars,
 }
 
 Expr *srRun(Dataset *ds, char **ops, int nbOps, SRParams p){
-
     char** varNames = dsInputNames(ds);
     int nbVars = dsNbInputs(ds);
 
+    
     Expr** population = srInitPopulation(varNames, nbVars, ops, nbOps, &p);
     if (!population) {
         fprintf(stderr, "srRun: Population initialization failed\n");
