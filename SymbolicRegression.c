@@ -173,6 +173,7 @@ static void popFree(Expr** population, int popSize){
 // to be used in a switch 
 static int randOutcome(double weights[],int n){
     // *weights: array of % probabilities of size n;
+    // sum of weights <= 1
     
     double r = randUniform(); // random number in [0,1[
     double cumulative = 0.0;
